@@ -320,6 +320,18 @@ class MusicPlaybackService : Service() {
                     scope.launch {
                         prefsRepo.setLastTrackId(track.id)
                         prefsRepo.saveTrackStats(PlaybackStore.current().trackStats)
+                        val stNow = PlaybackStore.current()
+                        val prof = stNow.profile
+                        if (prof.discordEnabled && prof.discordAutoWebhook && com.example.music.util.DiscordIntegration.isValidWebhookUrl(prof.discordWebhookUrl)) {
+                            com.example.music.util.DiscordIntegration.sendNowPlayingWebhook(
+                                webhookUrl = prof.discordWebhookUrl,
+                                track = track,
+                                listenerName = prof.discordDisplayName.ifBlank { prof.name },
+                                positionMs = 0L,
+                                isPlaying = true,
+                                accentColorHex = stNow.appearance.primaryColorHex,
+                            )
+                        }
                     }
                     startProgressLoop()
                     pushStateToSystem()

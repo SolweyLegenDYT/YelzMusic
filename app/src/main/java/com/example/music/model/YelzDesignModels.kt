@@ -5,7 +5,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import com.example.R
 
 enum class ThemeMode(val labelEs: String) {
@@ -55,7 +55,7 @@ data class YelzFontOption(
     val fontFamily: FontFamily,
     val defaultWeight: FontWeight = FontWeight.Normal,
     val defaultStyle: FontStyle = FontStyle.Normal,
-    val letterSpacing: TextUnit = 0.em,
+    val letterSpacing: TextUnit = 0.sp,
 )
 
 data class YelzLogoOption(
@@ -116,6 +116,14 @@ data class ProfileConfig(
     val photoPath: String? = null,
     val discordEnabled: Boolean = false,
     val discordCustomTag: String = "",
+    val discordClientId: String = "",
+    val discordUserId: String = "",
+    val discordUsername: String = "",
+    val discordDisplayName: String = "",
+    val discordAccessToken: String = "",
+    val discordWebhookUrl: String = "",
+    val discordAutoWebhook: Boolean = false,
+    val discordBroadcastMedia: Boolean = true,
     val pinHash: String? = null,
 )
 
@@ -207,29 +215,29 @@ object YelzDesignCatalog {
         listOf(
             YelzFontOption("poppins", "Poppins", poppins),
             YelzFontOption("montserrat", "Montserrat", montserrat),
-            YelzFontOption("bebas", "Bebas", bebas, letterSpacing = 0.04.em),
+            YelzFontOption("bebas", "Bebas", bebas, letterSpacing = 0.6.sp),
             YelzFontOption("pacifico", "Cursiva", pacifico),
             YelzFontOption("gothic", "Gótica", gothic),
             YelzFontOption("pixel", "Pixel", pressStart),
-            YelzFontOption("orbitron", "Futurista", orbitron, letterSpacing = 0.03.em),
+            YelzFontOption("orbitron", "Futurista", orbitron, letterSpacing = 0.5.sp),
             YelzFontOption("kawaii", "Kawaii", fredoka),
             YelzFontOption("playfair", "Elegante", playfair),
             YelzFontOption("caveat", "Manuscrita", caveat),
-            YelzFontOption("retro", "Retro", bangers, letterSpacing = 0.04.em),
+            YelzFontOption("retro", "Retro", bangers, letterSpacing = 0.6.sp),
             YelzFontOption("dancing", "Romance", dancing),
             YelzFontOption("marker", "Graffiti", marker),
             YelzFontOption("space", "Cyber", space),
             YelzFontOption("mono", "Tech Mono", jetbrains),
             YelzFontOption("outfit", "Outfit", outfit),
             YelzFontOption("jakarta", "Jakarta", jakarta),
-            YelzFontOption("poppins_wide", "Airy Sans", poppins, letterSpacing = 0.08.em),
+            YelzFontOption("poppins_wide", "Airy Sans", poppins, letterSpacing = 1.2.sp),
             YelzFontOption("mont_bold", "Bold Studio", montserrat, defaultWeight = FontWeight.Bold),
             YelzFontOption("playfair_italic", "Editorial", playfair, defaultStyle = FontStyle.Italic),
-            YelzFontOption("space_wide", "Neon Space", space, letterSpacing = 0.06.em),
+            YelzFontOption("space_wide", "Neon Space", space, letterSpacing = 0.9.sp),
             YelzFontOption("mono_italic", "Terminal", jetbrains, defaultStyle = FontStyle.Italic),
             YelzFontOption("outfit_bold", "Display", outfit, defaultWeight = FontWeight.Bold),
             YelzFontOption("jakarta_bold", "Clean Bold", jakarta, defaultWeight = FontWeight.SemiBold),
-            YelzFontOption("fredoka_wide", "Soft Pop", fredoka, letterSpacing = 0.04.em),
+            YelzFontOption("fredoka_wide", "Soft Pop", fredoka, letterSpacing = 0.6.sp),
             YelzFontOption("orbitron_bold", "Sci-Fi Max", orbitron, defaultWeight = FontWeight.Bold),
             YelzFontOption("sys_sans", "Moderna", FontFamily.SansSerif),
             YelzFontOption("sys_serif", "Clásica", FontFamily.Serif),

@@ -464,6 +464,76 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
         cm?.setPrimaryClip(ClipData.newPlainText("Yelz Music", text))
         _toastMessage.value = "Copiado al portapapeles"
     }
+
+    fun connectDiscordWithToken(token: String) {
+        if (token.isBlank()) return
+        viewModelScope.launch {
+            _toastMessage.value = "Verificando cuenta de Discord..."
+            val result = com.example.music.util.DiscordIntegration.fetchCurrentUser(token)
+            result.onSuccess { user ->
+                updateProfile {
+                    it.copy(
+                        discordEnabled = true,
+                        discordAccessToken = token,
+                        discordUserId = user.id,
+                        discordUsername = user.username,
+                        discordDisplayName = user.displayName,
+                    )
+                }
+                _toastMessage.value = "Conectado a Discord como ${user.displayName}"
+            }.onFailure { err ->
+                _toastMessage.value = "No se pudo conectar a Discord: ${err.message ?: "error de red"}"
+            }
+        }
+    }
+
+    fun disconnectDiscord() {
+        updateProfile {
+            it.copy(
+                discordAccessToken = "",
+                discordUserId = "",
+                discordUsername = "",
+                discordDisplayName = "",
+            )
+        }
+        _toastMessage.value = "Cuenta de Discord desconectada"
+    }
+
+    fun sendCurrentTrackToDiscordWebhook() {
+        val st = PlaybackStore.current()
+        val track = st.currentTrack ?: run {
+            _toastMessage.value = "Reproduce una canción primero"
+            return
+        }
+        val url = st.profile.discordWebhookUrl.trim()
+        if (!com.example.music.util.DiscordIntegration.isValidWebhookUrl(url)) {
+            _toastMessage.value = "Pega un Webhook válido de Discord (https://discord.com/api/webhooks/...)"
+            return
+        }
+        viewModelScope.launch {
+            val res = com.example.music.util.DiscordIntegration.sendNowPlayingWebhook(
+                webhookUrl = url,
+                track = track,
+                listenerName = st.profile.discordDisplayName.ifBlank { st.profile.name },
+                positionMs = st.positionMs,
+                isPlaying = st.isPlaying,
+                accentColorHex = st.appearance.primaryColorHex,
+            )
+            _toastMessage.value = if (res.isSuccess) "Estado enviado al canal de Discord"
+            else "Error al enviar: ${res.exceptionOrNull()?.message ?: "verifica el webhook"}"
+        }
+    }
+
+    fun shareCurrentToDiscord(context: Context) {
+        val st = PlaybackStore.current()
+        val track = st.currentTrack
+        val text = if (track != null) {
+            "Escuchando **${track.title}** — ${track.artist} (${track.album}) en Yelz Music"
+        } else {
+            "Escuchando música en Yelz Music"
+        }
+        com.example.music.util.DiscordIntegration.shareToDiscordApp(context, text)
+    }
 }
 
 enum class WidgetSize(val label: String) {

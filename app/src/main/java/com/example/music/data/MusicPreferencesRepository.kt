@@ -491,6 +491,10 @@ class MusicPreferencesRepository(private val context: Context) {
     private fun encodeProfile(p: ProfileConfig): String = JSONObject().apply {
         put("name", p.name); put("bio", p.bio); put("photoPath", p.photoPath ?: "")
         put("discordEnabled", p.discordEnabled); put("discordCustomTag", p.discordCustomTag)
+        put("discordClientId", p.discordClientId); put("discordUserId", p.discordUserId)
+        put("discordUsername", p.discordUsername); put("discordDisplayName", p.discordDisplayName)
+        put("discordAccessToken", p.discordAccessToken); put("discordWebhookUrl", p.discordWebhookUrl)
+        put("discordAutoWebhook", p.discordAutoWebhook); put("discordBroadcastMedia", p.discordBroadcastMedia)
         put("pinHash", p.pinHash ?: "")
     }.toString()
 
@@ -502,6 +506,14 @@ class MusicPreferencesRepository(private val context: Context) {
             photoPath = o.optString("photoPath").takeIf { it.isNotBlank() },
             discordEnabled = o.optBoolean("discordEnabled", false),
             discordCustomTag = o.optString("discordCustomTag", ""),
+            discordClientId = o.optString("discordClientId", ""),
+            discordUserId = o.optString("discordUserId", ""),
+            discordUsername = o.optString("discordUsername", ""),
+            discordDisplayName = o.optString("discordDisplayName", ""),
+            discordAccessToken = o.optString("discordAccessToken", ""),
+            discordWebhookUrl = o.optString("discordWebhookUrl", ""),
+            discordAutoWebhook = o.optBoolean("discordAutoWebhook", false),
+            discordBroadcastMedia = o.optBoolean("discordBroadcastMedia", true),
             pinHash = o.optString("pinHash").takeIf { it.isNotBlank() },
         )
     }.getOrDefault(ProfileConfig())

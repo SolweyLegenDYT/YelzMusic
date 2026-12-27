@@ -82,11 +82,16 @@ fun YelzProfileScreen(
     onResetAll: () -> Unit,
     onShareCurrent: () -> Unit,
     onCopyDiscordStatus: (String) -> Unit,
+    onSendDiscordWebhook: () -> Unit = {},
+    onShareToDiscord: () -> Unit = {},
+    onDisconnectDiscord: () -> Unit = {},
 ) {
     val context = LocalContext.current
     var showPinDialog by remember { mutableStateOf(false) }
     var nameDraft by remember(state.profile.name) { mutableStateOf(state.profile.name) }
     var bioDraft by remember(state.profile.bio) { mutableStateOf(state.profile.bio) }
+    var discordClientIdDraft by remember(state.profile.discordClientId) { mutableStateOf(state.profile.discordClientId) }
+    var discordWebhookDraft by remember(state.profile.discordWebhookUrl) { mutableStateOf(state.profile.discordWebhookUrl) }
 
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) onPickProfilePhoto(uri)
@@ -100,7 +105,7 @@ fun YelzProfileScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         YelzNeonTitle("Perfil & Ajustes", style = MaterialTheme.typography.displaySmall)
@@ -153,7 +158,7 @@ fun YelzProfileScreen(
             Button(
                 onClick = onOpenAppearance,
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                shape = shape,
+                shape = CircleShape,
                 modifier = Modifier.weight(1f).height(50.dp),
             ) {
                 Icon(Icons.Rounded.Palette, null, modifier = Modifier.size(18.dp))
@@ -163,7 +168,7 @@ fun YelzProfileScreen(
             Button(
                 onClick = onOpenWidgets,
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
-                shape = shape,
+                shape = CircleShape,
                 modifier = Modifier.weight(1f).height(50.dp),
             ) {
                 Icon(Icons.Rounded.Widgets, null, modifier = Modifier.size(18.dp))
@@ -172,32 +177,143 @@ fun YelzProfileScreen(
             }
         }
 
-        // Discord status card (real clipboard + Android share formatter)
-        Surface(shape = shape, color = MaterialTheme.colorScheme.surface.copy(0.90f), modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Real Discord connection card (OAuth2 + Webhook + MediaSession RPC + direct share)
+        val isDiscordLinked = state.profile.discordAccessToken.isNotBlank() && state.profile.discordUsername.isNotBlank()
+        Surface(
+            shape = shape,
+            color = MaterialTheme.colorScheme.surface.copy(0.92f),
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, Color(0xFF5865F2).copy(alpha = if (state.profile.discordEnabled) 0.8f else 0.35f), shape),
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Discord Status", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                        Text("Prepara tu canción, artista y tiempo para compartir en Discord", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "Conectar con Discord",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF7986FF),
+                        )
+                        Text(
+                            if (isDiscordLinked) "Conectado: ${state.profile.discordDisplayName} (@${state.profile.discordUsername})"
+                            else "OAuth2 real, Webhook a tu canal y estado RPC",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                     Switch(
                         checked = state.profile.discordEnabled,
                         onCheckedChange = { on -> onUpdateProfile { it.copy(discordEnabled = on) } },
                     )
                 }
+
                 if (state.profile.discordEnabled) {
-                    val track = state.currentTrack
-                    val statusLine = if (track != null) "🎵 Escuchando ${track.title} — ${track.artist} en Yelz Music" else "🎵 Listo para escuchar en Yelz Music"
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { onCopyDiscordStatus(statusLine) }, shape = shape, modifier = Modifier.weight(1f)) {
-                            Text("Copiar estado")
+                    // OAuth2 Account Link
+                    if (isDiscordLinked) {
+                        OutlinedButton(
+                            onClick = onDisconnectDiscord,
+                            shape = CircleShape,
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                        ) {
+                            Text("Desconectar cuenta de Discord", color = MaterialTheme.colorScheme.error)
                         }
-                        OutlinedButton(onClick = onShareCurrent, shape = shape, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Rounded.Share, null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Compartir")
+                    } else {
+                        OutlinedTextField(
+                            value = discordClientIdDraft,
+                            onValueChange = { raw ->
+                                val clean = raw.filter(Char::isDigit).take(22)
+                                discordClientIdDraft = clean
+                                onUpdateProfile { it.copy(discordClientId = clean) }
+                            },
+                            label = { Text("Discord Client ID (OAuth2)") },
+                            placeholder = { Text("Ej: 123456789012345678") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text(
+                            "Redirect URI para tu app en Discord: yelzmusic://discord-auth",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            Button(
+                                onClick = {
+                                    com.example.music.util.DiscordIntegration.openOAuthBrowser(context, discordClientIdDraft)
+                                },
+                                enabled = com.example.music.util.DiscordIntegration.isValidClientId(discordClientIdDraft),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF5865F2)),
+                                shape = CircleShape,
+                                modifier = Modifier.weight(1f).height(48.dp),
+                            ) {
+                                Text("Conectar")
+                            }
+                            OutlinedButton(
+                                onClick = { com.example.music.util.DiscordIntegration.openDeveloperPortal(context) },
+                                shape = CircleShape,
+                                modifier = Modifier.weight(1f).height(48.dp),
+                            ) {
+                                Text("Crear ID")
+                            }
                         }
                     }
+
+                    // Discord Webhook auto-updater
+                    OutlinedTextField(
+                        value = discordWebhookDraft,
+                        onValueChange = { url ->
+                            discordWebhookDraft = url.trim()
+                            onUpdateProfile { it.copy(discordWebhookUrl = url.trim()) }
+                        },
+                        label = { Text("Webhook de canal (opcional)") },
+                        placeholder = { Text("https://discord.com/api/webhooks/...") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    ToggleRow(
+                        "Enviar canción al Webhook automáticamente",
+                        "Publica el embed en tu servidor al cambiar pista",
+                        state.profile.discordAutoWebhook,
+                    ) { on ->
+                        onUpdateProfile { it.copy(discordAutoWebhook = on) }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        Button(
+                            onClick = onSendDiscordWebhook,
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF5865F2)),
+                            shape = CircleShape,
+                            modifier = Modifier.weight(1f).height(48.dp),
+                        ) {
+                            Text("Enviar ahora")
+                        }
+                        OutlinedButton(
+                            onClick = onShareToDiscord,
+                            shape = CircleShape,
+                            modifier = Modifier.weight(1f).height(48.dp),
+                        ) {
+                            Icon(Icons.Rounded.Share, null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Discord")
+                        }
+                    }
+
+                    // MediaSession / Kizzy RPC helper
+                    val track = state.currentTrack
+                    val rpcJson = com.example.music.util.DiscordIntegration.formatRichPresenceJson(track, state.isPlaying, state.positionMs)
+                    val statusLine = if (track != null) "Escuchando ${track.title} — ${track.artist} en Yelz Music" else "Listo para escuchar en Yelz Music"
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(onClick = { onCopyDiscordStatus(statusLine) }, shape = CircleShape, modifier = Modifier.weight(1f).height(48.dp)) {
+                            Text("Copiar texto")
+                        }
+                        OutlinedButton(onClick = { onCopyDiscordStatus(rpcJson) }, shape = CircleShape, modifier = Modifier.weight(1f).height(48.dp)) {
+                            Text("Copiar RPC")
+                        }
+                    }
+                    Text(
+                        "Android no permite Rich Presence oficial en apps móviles; Yelz Music ya publica MediaSession en vivo compatible con Kizzy/RPC.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }

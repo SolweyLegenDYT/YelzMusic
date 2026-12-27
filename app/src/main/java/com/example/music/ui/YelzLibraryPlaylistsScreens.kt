@@ -7,7 +7,6 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
@@ -107,66 +107,80 @@ fun YelzLibraryTabScreen(
                 .sortedByDescending { state.trackStats[it.id]?.lastPlayedMs ?: 0L }
         }
     }
-    val shape = RoundedCornerShape(state.appearance.shapeStyle.cornerDp.dp)
 
     Column(modifier = Modifier.fillMaxSize().padding(top = 12.dp)) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                YelzNeonTitle("Biblioteca", style = MaterialTheme.typography.displaySmall)
-                Text("${state.allTracks.size} pistas · MP3, WAV, M4A, FLAC, OGG, AAC", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                YelzNeonTitle("Tu biblioteca", style = MaterialTheme.typography.displaySmall)
+                Text("${state.allTracks.size} canciones · offline", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (state.isScanning) {
-                CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.5.dp, color = MaterialTheme.colorScheme.primary)
+                CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp, color = MaterialTheme.colorScheme.primary)
+            } else {
+                IconButton(onClick = onImportFolder) {
+                    Icon(Icons.Rounded.CreateNewFolder, "Importar carpeta", tint = MaterialTheme.colorScheme.onBackground)
+                }
+                IconButton(onClick = onImportFiles) {
+                    Icon(Icons.Rounded.AudioFile, "Importar archivos", tint = MaterialTheme.colorScheme.onBackground)
+                }
+                IconButton(onClick = onScan) {
+                    Icon(Icons.Rounded.Refresh, "Escanear música", tint = MaterialTheme.colorScheme.primary)
+                }
             }
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
 
-        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
-                onClick = onScan,
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                shape = shape,
-                modifier = Modifier.weight(1f).height(46.dp),
-            ) {
-                Icon(Icons.Rounded.Refresh, "Escanear", modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(if (hasAudioPermission) "Escanear" else "Permitir")
+        if (state.allTracks.isEmpty()) {
+            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = onScan,
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                    shape = CircleShape,
+                    modifier = Modifier.weight(1f).height(48.dp),
+                ) {
+                    Icon(Icons.Rounded.Refresh, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (hasAudioPermission) "Escanear" else "Permitir audio")
+                }
+                OutlinedButton(onClick = onImportFolder, shape = CircleShape, modifier = Modifier.height(48.dp)) {
+                    Icon(Icons.Rounded.CreateNewFolder, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Carpeta")
+                }
             }
-            OutlinedButton(onClick = onImportFiles, shape = shape, modifier = Modifier.height(46.dp)) {
-                Icon(Icons.Rounded.AudioFile, "Archivos", modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(4.dp))
-                Text("Archivos")
-            }
-            OutlinedButton(onClick = onImportFolder, shape = shape, modifier = Modifier.height(46.dp)) {
-                Icon(Icons.Rounded.CreateNewFolder, "Carpeta", modifier = Modifier.size(18.dp))
-            }
+            Spacer(Modifier.height(10.dp))
         }
 
-        Spacer(Modifier.height(10.dp))
-        LazyRow(contentPadding = PaddingValues(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             itemsIndexed(LibraryFilter.entries) { _, f ->
                 FilterChip(
                     selected = f == filter,
                     onClick = { filter = f },
                     label = { Text(f.label) },
-                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.primary, selectedLabelColor = Color.White),
+                    shape = CircleShape,
+                    border = null,
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                        selectedLabelColor = Color.White,
+                        containerColor = MaterialTheme.colorScheme.surface.copy(0.78f),
+                    ),
                 )
             }
         }
 
         LazyColumn(
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = if (state.currentTrack != null) 96.dp else 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = if (state.currentTrack != null) 112.dp else 20.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (list.isEmpty()) {
                 item {
-                    Surface(shape = shape, color = MaterialTheme.colorScheme.surface.copy(0.85f), modifier = Modifier.fillMaxWidth()) {
+                    Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surface.copy(0.82f), modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            "No hay canciones en \"${filter.label}\". Pulsa Escanear, Archivos o Carpeta para cargar música local.",
+                            "No hay canciones en \"${filter.label}\". Pulsa Escanear o importa archivos y carpetas.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(18.dp),
@@ -177,28 +191,43 @@ fun YelzLibraryTabScreen(
             items(list, key = { it.id }) { track ->
                 val isCurrent = state.currentTrack?.id == track.id
                 val isLiked = track.id in state.likedIds
-                Surface(
-                    shape = shape,
-                    color = if (isCurrent) MaterialTheme.colorScheme.primary.copy(0.20f) else MaterialTheme.colorScheme.surface.copy(0.86f),
-                    modifier = Modifier.fillMaxWidth().clickable { onPlayTrackById(track.id); onOpenNowPlaying() },
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (isCurrent) MaterialTheme.colorScheme.primary.copy(0.14f) else Color.Transparent)
+                        .clickable { onPlayTrackById(track.id); onOpenNowPlaying() }
+                        .padding(horizontal = 6.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        TrackCoverImage(track.albumArtUri, modifier = Modifier.size(50.dp).clip(RoundedCornerShape(12.dp)))
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(track.title, style = MaterialTheme.typography.titleMedium, color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("${track.artist} · ${formatTimeMs(track.durationMs)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        IconButton(onClick = { onAddToPlaylist(track) }) {
-                            Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, "Añadir a playlist", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        IconButton(onClick = { onToggleLike(track.id) }) {
-                            Icon(
-                                if (isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                                "Me Gusta",
-                                tint = if (isLiked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                    TrackCoverImage(track.albumArtUri, modifier = Modifier.size(52.dp).clip(RoundedCornerShape(6.dp)))
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            track.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            "${track.artist} · ${formatTimeMs(track.durationMs)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    IconButton(onClick = { onAddToPlaylist(track) }) {
+                        Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, "Añadir a playlist", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    IconButton(onClick = { onToggleLike(track.id) }) {
+                        Icon(
+                            if (isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                            "Me Gusta",
+                            tint = if (isLiked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }
@@ -226,83 +255,86 @@ fun YelzPlaylistsScreen(
         val id = targetCoverPlaylistId
         if (uri != null && id != null) onSetPlaylistCover(id, uri, true)
     }
-    val shape = RoundedCornerShape(state.appearance.shapeStyle.cornerDp.dp)
 
     Column(modifier = Modifier.fillMaxSize().padding(top = 12.dp)) {
-        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 YelzNeonTitle("Playlists", style = MaterialTheme.typography.displaySmall)
-                Text("${state.playlists.size} listas disponibles", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${state.playlists.size} listas", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Button(
-                onClick = onCreatePlaylist,
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                shape = shape,
-            ) {
-                Icon(Icons.Rounded.Add, "Crear", modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(4.dp))
-                Text("Nueva")
+            IconButton(onClick = onCreatePlaylist) {
+                Icon(Icons.Rounded.Add, "Crear playlist", tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(28.dp))
             }
         }
         Spacer(Modifier.height(10.dp))
         LazyColumn(
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = if (state.currentTrack != null) 96.dp else 18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = if (state.currentTrack != null) 112.dp else 20.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             itemsIndexed(state.playlists, key = { _, p -> p.id }) { idx, pl ->
                 val custom = !pl.isSystem && pl.id.startsWith("user_")
-                Surface(
-                    shape = shape,
-                    color = MaterialTheme.colorScheme.surface.copy(0.88f),
-                    modifier = Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outline.copy(0.45f), shape).clickable { onSelectAndPlayPlaylist(idx) },
+                val isLiked = pl.id == "liked"
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { onSelectAndPlayPlaylist(idx) }
+                        .padding(vertical = 6.dp, horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(66.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary.copy(0.7f), MaterialTheme.colorScheme.secondary.copy(0.7f)))),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            when {
-                                pl.isVideoCover && !pl.coverUri.isNullOrBlank() && File(pl.coverUri).exists() -> {
-                                    AndroidView(
-                                        factory = { ctx ->
-                                            VideoView(ctx).apply {
-                                                setVideoPath(pl.coverUri)
-                                                setOnPreparedListener { mp -> mp.isLooping = true; mp.setVolume(0f, 0f); start() }
-                                                setOnErrorListener { _, _, _ -> true }
-                                            }
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-                                !pl.isVideoCover && !pl.coverUri.isNullOrBlank() && File(pl.coverUri).exists() -> {
-                                    val bmp = remember(pl.coverUri) { runCatching { BitmapFactory.decodeFile(pl.coverUri) }.getOrNull() }
-                                    bmp?.let { Image(it.asImageBitmap(), pl.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
-                                }
-                                else -> Text(pl.name.take(2).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
+                    Box(
+                        modifier = Modifier
+                            .size(64.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(
+                                if (isLiked) Brush.linearGradient(listOf(Color(0xFF450AF5), Color(0xFFC4EFD9)))
+                                else Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary.copy(0.75f), MaterialTheme.colorScheme.secondary.copy(0.7f)))
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        when {
+                            pl.isVideoCover && !pl.coverUri.isNullOrBlank() && File(pl.coverUri).exists() -> {
+                                AndroidView(
+                                    factory = { ctx ->
+                                        VideoView(ctx).apply {
+                                            setVideoPath(pl.coverUri)
+                                            setOnPreparedListener { mp -> mp.isLooping = true; mp.setVolume(0f, 0f); start() }
+                                            setOnErrorListener { _, _, _ -> true }
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+                            !pl.isVideoCover && !pl.coverUri.isNullOrBlank() && File(pl.coverUri).exists() -> {
+                                val bmp = remember(pl.coverUri) { runCatching { BitmapFactory.decodeFile(pl.coverUri) }.getOrNull() }
+                                bmp?.let { Image(it.asImageBitmap(), pl.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+                            }
+                            isLiked -> Icon(Icons.Rounded.Favorite, pl.name, tint = Color.White, modifier = Modifier.size(30.dp))
+                            else -> {
+                                val firstArt = state.allTracks.firstOrNull { it.id in pl.trackIds }?.albumArtUri
+                                if (firstArt != null) TrackCoverImage(firstArt, modifier = Modifier.fillMaxSize())
+                                else Text(pl.name.take(2).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
                             }
                         }
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(pl.name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("${pl.trackIds.size} canciones${if (custom) " · Personal" else ""}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(pl.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("Playlist · ${pl.trackIds.size} canciones", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    if (custom) {
+                        IconButton(onClick = { targetCoverPlaylistId = pl.id; imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+                            Icon(Icons.Rounded.Image, "Portada foto", tint = MaterialTheme.colorScheme.secondary)
                         }
-                        if (custom) {
-                            IconButton(onClick = { targetCoverPlaylistId = pl.id; imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
-                                Icon(Icons.Rounded.Image, "Portada foto", tint = MaterialTheme.colorScheme.secondary)
-                            }
-                            IconButton(onClick = { targetCoverPlaylistId = pl.id; videoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) }) {
-                                Icon(Icons.Rounded.Videocam, "Portada video", tint = MaterialTheme.colorScheme.primary)
-                            }
-                            IconButton(onClick = { editingPlaylist = pl }) {
-                                Icon(Icons.Rounded.Edit, "Editar", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            IconButton(onClick = { onDeletePlaylist(pl.id) }) {
-                                Icon(Icons.Rounded.DeleteOutline, "Eliminar", tint = MaterialTheme.colorScheme.error)
-                            }
+                        IconButton(onClick = { targetCoverPlaylistId = pl.id; videoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) }) {
+                            Icon(Icons.Rounded.Videocam, "Portada video", tint = MaterialTheme.colorScheme.primary)
+                        }
+                        IconButton(onClick = { editingPlaylist = pl }) {
+                            Icon(Icons.Rounded.Edit, "Editar", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        IconButton(onClick = { onDeletePlaylist(pl.id) }) {
+                            Icon(Icons.Rounded.DeleteOutline, "Eliminar", tint = MaterialTheme.colorScheme.error)
                         }
                     }
                 }

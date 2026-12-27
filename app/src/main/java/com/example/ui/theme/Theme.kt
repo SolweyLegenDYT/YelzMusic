@@ -128,12 +128,18 @@ fun YelzMusicTheme(
     )
 
     val typography = Typography(
+        displayLarge = ts(40f, 48f, FontWeight.Bold),
+        displayMedium = ts(34f, 42f, FontWeight.Bold),
         displaySmall = ts(28f, 34f, FontWeight.Bold),
+        headlineLarge = ts(26f, 32f, FontWeight.Bold),
         headlineMedium = ts(22f, 28f, FontWeight.Bold),
+        headlineSmall = ts(20f, 26f, FontWeight.SemiBold),
         titleLarge = ts(19f, 24f, FontWeight.SemiBold),
         titleMedium = ts(15f, 20f, FontWeight.SemiBold),
+        titleSmall = ts(14f, 19f, FontWeight.Medium),
         bodyLarge = ts(15f, 21f),
         bodyMedium = ts(13f, 18f),
+        bodySmall = ts(12f, 16f),
         labelLarge = ts(13f, 16f, FontWeight.SemiBold),
         labelMedium = ts(11.5f, 15f, FontWeight.Medium),
         labelSmall = ts(10.5f, 13f, FontWeight.Medium),

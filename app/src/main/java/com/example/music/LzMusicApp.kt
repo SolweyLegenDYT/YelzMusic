@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Pause
@@ -99,7 +101,11 @@ private enum class YelzTab {
 }
 
 @Composable
-fun LzMusicApp(vm: MusicViewModel = viewModel()) {
+fun LzMusicApp(
+    vm: MusicViewModel = viewModel(),
+    incomingDiscordToken: String? = null,
+    onConsumeDiscordToken: () -> Unit = {},
+) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val state by vm.playbackState.collectAsStateWithLifecycle()
@@ -166,6 +172,13 @@ fun LzMusicApp(vm: MusicViewModel = viewModel()) {
         if (uri != null) vm.importBackupFromUri(uri)
     }
 
+    LaunchedEffect(incomingDiscordToken) {
+        if (!incomingDiscordToken.isNullOrBlank()) {
+            vm.connectDiscordWithToken(incomingDiscordToken)
+            onConsumeDiscordToken()
+        }
+    }
+
     LaunchedEffect(toastMsg) {
         toastMsg?.let { msg ->
             Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
@@ -203,49 +216,56 @@ fun LzMusicApp(vm: MusicViewModel = viewModel()) {
                         contentWindowInsets = WindowInsets.safeDrawing,
                         bottomBar = {
                             Column {
-                                // Persistent mini player bar
+                                // Spotify-style floating mini player bar
                                 state.currentTrack?.let { track ->
                                     Surface(
-                                        shape = RoundedCornerShape(18.dp),
-                                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+                                        tonalElevation = 6.dp,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 12.dp, vertical = 6.dp)
-                                            .border(1.dp, MaterialTheme.colorScheme.primary.copy(0.45f), RoundedCornerShape(18.dp))
+                                            .padding(horizontal = 10.dp, vertical = 6.dp)
                                             .clickable { showPlayer = true }
                                             .testTag("mini_player_bar"),
                                     ) {
                                         Column {
                                             Row(
-                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                                modifier = Modifier.padding(start = 8.dp, end = 4.dp, top = 7.dp, bottom = 7.dp),
                                                 verticalAlignment = Alignment.CenterVertically,
                                             ) {
                                                 TrackCoverImage(
                                                     artUri = track.albumArtUri,
-                                                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)),
+                                                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(6.dp)),
                                                 )
                                                 Spacer(Modifier.width(10.dp))
                                                 Column(modifier = Modifier.weight(1f)) {
                                                     Text(
                                                         track.title,
-                                                        style = MaterialTheme.typography.titleMedium,
+                                                        style = MaterialTheme.typography.titleSmall,
                                                         color = MaterialTheme.colorScheme.onSurface,
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis,
                                                     )
                                                     Text(
                                                         track.artist,
-                                                        style = MaterialTheme.typography.labelSmall,
+                                                        style = MaterialTheme.typography.bodySmall,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis,
+                                                    )
+                                                }
+                                                IconButton(onClick = vm::toggleLikeCurrent) {
+                                                    Icon(
+                                                        if (state.isCurrentLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                                        contentDescription = stringResource(R.string.cd_like),
+                                                        tint = if (state.isCurrentLiked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                                     )
                                                 }
                                                 IconButton(onClick = vm::togglePlayPause) {
                                                     Icon(
                                                         if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                                                         contentDescription = stringResource(R.string.cd_play_pause),
-                                                        tint = MaterialTheme.colorScheme.primary,
+                                                        tint = MaterialTheme.colorScheme.onSurface,
                                                     )
                                                 }
                                                 IconButton(onClick = vm::playNext) {
@@ -256,7 +276,7 @@ fun LzMusicApp(vm: MusicViewModel = viewModel()) {
                                                     )
                                                 }
                                             }
-                                            GradientProgressBar(state.progressFraction, heightDp = 3)
+                                            GradientProgressBar(state.progressFraction, heightDp = 2)
                                         }
                                     }
                                 }
@@ -364,6 +384,9 @@ fun LzMusicApp(vm: MusicViewModel = viewModel()) {
                                         onResetAll = vm::resetAll,
                                         onShareCurrent = { state.currentTrack?.let { vm.shareTrack(context, it) } },
                                         onCopyDiscordStatus = { status -> vm.copyTrackText(context, status) },
+                                        onSendDiscordWebhook = vm::sendCurrentTrackToDiscordWebhook,
+                                        onShareToDiscord = { vm.shareCurrentToDiscord(context) },
+                                        onDisconnectDiscord = vm::disconnectDiscord,
                                     )
                                 }
                             }
