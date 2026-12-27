@@ -1,0 +1,6 @@
+{
+  "name": "Yelz Music",
+  "description": "Reproductor de música local estilo Spotify con neones rainbow personalizables, 30 estilos de letra, ecualizador de 10 bandas, letras karaoke, 5 tamaños de widgets con botones reales, perfil y respaldo local.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

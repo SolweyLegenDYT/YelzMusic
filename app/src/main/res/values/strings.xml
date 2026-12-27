@@ -1,0 +1,44 @@
+<resources>
+    <string name="app_name">Yelz Music</string>
+
+    <!-- Widgets -->
+    <string name="widget_small_name">Yelz Music 4x1</string>
+    <string name="widget_small_desc">Mini reproductor compacto con portada y controles.</string>
+    <string name="widget_medium_name">Yelz Music 4x2</string>
+    <string name="widget_medium_desc">Widget mediano con progreso, álbum, tiempo y botones completos.</string>
+    <string name="widget_large_name">Yelz Music 4x4</string>
+    <string name="widget_large_desc">Widget grande con portada amplia, fondo personalizado y controles completos.</string>
+    <string name="widget_2x2_name">Yelz Music 2x2</string>
+    <string name="widget_2x2_desc">Widget cuadrado compacto con portada y botones esenciales.</string>
+    <string name="widget_5x2_name">Yelz Music 5x2</string>
+    <string name="widget_5x2_desc">Widget ancho para tablets o escritorios grandes con todos los botones.</string>
+
+    <!-- Notification -->
+    <string name="notif_channel_name">Reproducción Yelz Music</string>
+    <string name="notif_channel_desc">Controles de música para panel rápido y pantalla de bloqueo</string>
+
+    <!-- Default strings -->
+    <string name="widget_no_track">Sin canción activa</string>
+    <string name="widget_tap_open">Toca para abrir Yelz Music</string>
+    <string name="widget_album_default">Biblioteca local</string>
+
+    <!-- Accessibility Content Descriptions -->
+    <string name="cd_album_cover">Portada del álbum</string>
+    <string name="cd_prev">Anterior</string>
+    <string name="cd_play_pause">Reproducir o pausar</string>
+    <string name="cd_stop">Detener</string>
+    <string name="cd_next">Siguiente</string>
+    <string name="cd_loop">Cambiar repetición</string>
+    <string name="cd_like">Me gusta</string>
+    <string name="cd_shuffle">Aleatorio</string>
+    <string name="cd_skip_3">Saltar 3 canciones</string>
+    <string name="cd_skip_5">Saltar 5 canciones</string>
+    <string name="cd_next_playlist">Siguiente playlist</string>
+    <string name="cd_close">Cerrar reproductor</string>
+    <string name="cd_scan_music">Escanear música</string>
+    <string name="cd_import_audio">Importar audio</string>
+    <string name="cd_change_widget_bg">Cambiar fondo del widget</string>
+    <string name="cd_settings">Ajustes</string>
+    <string name="cd_notifications">Notificaciones</string>
+    <string name="cd_back">Volver</string>
+</resources>
